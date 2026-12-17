@@ -334,15 +334,15 @@ dependencies {
     // material3 that materialkolor and aboutlibraries depend on.
     implementation("androidx.compose.material3:material3:1.5.0")
     implementation("androidx.compose.animation:animation-graphics")
-    implementation("dev.chrisbanes.haze:haze:2.2.0")
-    implementation("dev.chrisbanes.haze:haze-blur:2.2.0")
+    implementation("dev.chrisbanes.haze:haze:2.3.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.3.0")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     implementation("androidx.compose.ui:ui-tooling-preview")
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.collection:collection-ktx:1.7.0")
     implementation("androidx.concurrent:concurrent-futures-ktx:1.3.0")
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.graphics:graphics-shapes:1.1.0")
     implementation("androidx.core:core-splashscreen:1.2.0")
     implementation("androidx.navigation3:navigation3-runtime:1.2.2")
@@ -363,7 +363,7 @@ dependencies {
     //implementation("androidx.paging:paging-runtime-ktx:3.2.1") TODO paged, partial, flow based library loading
     //implementation("androidx.paging:paging-guava:3.2.1") TODO do we have guava? do we need this?
     implementation("com.mikepenz:aboutlibraries-compose-m3:$aboutLibsVersion")
-    val coilVersion = "3.6.3"
+    val coilVersion = "3.7.0"
     implementation("io.coil-kt.coil3:coil-compose:$coilVersion")
     lintChecks("io.coil-kt.coil3:coil-lint:$coilVersion")
     implementation("org.lsposed.hiddenapibypass:hiddenapibypass:6.2")
@@ -385,8 +385,8 @@ dependencies {
     implementation("androidx.room3:room3-runtime:$room_version")
     ksp("androidx.room3:room3-compiler:$room_version")
 //    implementation("androidx.room3:room3-ktx:${room_version}")
-    implementation("com.google.dagger:hilt-android:2.60.1")
-    ksp("com.google.dagger:hilt-android-compiler:2.60.1")
+    implementation("com.google.dagger:hilt-android:2.61")
+    ksp("com.google.dagger:hilt-android-compiler:2.61")
 
     implementation(files("../prebuilt/ffMetadataEx-release.aar"))
 //    implementation("wah.mikooomich:ffmetadataex")
