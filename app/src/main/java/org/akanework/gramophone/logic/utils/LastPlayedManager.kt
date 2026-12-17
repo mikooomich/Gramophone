@@ -18,25 +18,23 @@
 package org.akanework.gramophone.logic.utils
 
 import android.content.Context
+import android.util.Log
 import androidx.core.content.edit
 import androidx.media3.common.PlaybackParameters
-import androidx.media3.common.util.Log
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.akanework.gramophone.BuildConfig
 import org.akanework.gramophone.db.GramophoneDatabase
+import org.akanework.gramophone.logic.utils.Flags.DB_DEBUG
 import org.akanework.gramophone.logic.utils.exoplayer.EndedWorkaroundPlayer
 import java.util.PriorityQueue
 import kotlin.time.Duration.Companion.milliseconds
@@ -93,6 +91,10 @@ class LastPlayedManager(
         if (BuildConfig.DEBUG) {
             Log.d(TAG, "dumping playlist & submitting mode=$mode...")
         }
+        if (Flags.DB_DEBUG) {
+            Log.d("MQ_DB", "Starting save. mode=$mode...")
+            Log.v("MQ_DB", Exception().stackTraceToString().substringBefore("androidx.media3.session"))
+        }
 
         val playbackParameters = controller.playbackParameters
         val activeQueue = controller.getActiveQueue().copy()
@@ -142,6 +144,22 @@ class LastPlayedManager(
                         }
                         database.saveQueue(q, id == null)
                         onSave()
+                        if (DB_DEBUG) {
+                            Log.d("MQ_DB", "Comparing data...")
+                            val (dbActive, dbInactives) = database.readQueues()
+                            if (inactiveQueues.size != dbInactives.size) {
+                                Log.d("MQ_DB", "Inactive queues size does not match.\nObject=${inactiveQueues.size}\nDB=    ${dbInactives.size}")
+                            }
+                            if (dbActive.toString() != q.toString()) {
+                                Log.d("MQ_DB", "Active queue violation.\nObject=$q\nDB=    $dbActive")
+                            }
+
+                            for ((i, element) in inactiveQueues.withIndex()) {
+                                if (element.toString() != dbInactives[i].toString()) {
+                                    Log.d("MQ_DB", "Inactive queue violation.\nObject=$element\nDB=    ${dbInactives[i]}")
+                                }
+                            }
+                        }
                         mqJobs.removeIf { q.id == it.id }
                     })
                 )
@@ -297,15 +315,20 @@ class LastPlayedManager(
                 if (shuffleModeEnabled && seed!!.data != null && seed.data.size != data.mediaItems.size) {
                     Log.w(
                         TAG, "Bad shuffle order size ${seed.data.size} for" +
-                                " ${data.mediaItems.size} items. Disabling shuffle for this queue.")
+                                " ${data.mediaItems.size} items. Disabling shuffle for this queue."
+                    )
                     shuffleModeEnabled = false
                     seed = null
                 }
-                callback(RestoredPlaylist(data, activeQueue.title, seed, pinned, ended,
-                    isOriginal, repeatMode, shuffleModeEnabled, playbackParameters))
+                callback(
+                    RestoredPlaylist(
+                        data, activeQueue.title, seed, pinned, ended,
+                        isOriginal, repeatMode, shuffleModeEnabled, playbackParameters
+                    )
+                )
                 return@withContext
             } catch (e: Exception) {
-                Log.e(TAG, Log.getThrowableString(e)!!)
+                Log.e(TAG, Log.getStackTraceString(e))
                 callback(null)
                 return@withContext
             }

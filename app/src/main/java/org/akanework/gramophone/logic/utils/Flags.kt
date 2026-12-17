@@ -47,4 +47,5 @@ object Flags {
 
     // Databases
     const val MIN_PLAYBACK_DUR = 0.30f // until we get ui
+    const val DB_DEBUG = false
 }

@@ -801,7 +801,7 @@ class GramophonePlaybackService : MediaLibraryService(), MediaSessionService.Lis
         unregisterReceiver(btReceiver)
         prefs.unregisterOnSharedPreferenceChangeListener(this)
         // Important: this must happen before sending stop() as that changes state ENDED -> IDLE
-        lastPlayedManager.saveMqMetadata()
+        lastPlayedManager.saveAllMqMetadata() // TODO: methinks saveMqMetadata() won't work because saving isnt working somewhere down the chain
         scope.cancel()
         endedWorkaroundPlayer!!.stop()
         handler.removeCallbacks(timer)
