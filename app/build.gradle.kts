@@ -28,9 +28,18 @@ android {
 
     val releaseType = resolveProperties("releaseType")!!
     val appIdOverride = resolveProperties("appIdOverride")
-    val vnos = resolveProperties("version" + "NameSuffixOverride")
+    val vnos = resolveProperties("versionNameSuffixOverride")
+    val forceGitHashSuffix = resolveProperties("forceGitHashSuffix") == "true"
 
-    val myVersionName = "." + (vnos ?: "git rev-parse --short=7 HEAD".runCommand(workingDir = rootDir))
+    val myVersionName = StringBuilder(".").apply {
+        if (forceGitHashSuffix || vnos == null) {
+            append("git rev-parse --short=7 HEAD".runCommand(workingDir = rootDir))
+        }
+        vnos?.let {
+            append(it)
+        }
+    }.toString()
+
     if (releaseType.contains("\"")) {
         throw IllegalArgumentException("releaseType must not contain \"")
     }
