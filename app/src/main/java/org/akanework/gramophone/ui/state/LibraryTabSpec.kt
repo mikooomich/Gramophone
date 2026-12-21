@@ -32,6 +32,7 @@ import org.akanework.gramophone.ui.HomeTab
 import org.akanework.gramophone.ui.LibraryAdapterTypes
 import org.akanework.gramophone.ui.actions.AppActionEnv
 import org.akanework.gramophone.ui.actions.LibraryActions
+import org.akanework.gramophone.ui.actions.PlaylistDialogs
 import org.akanework.gramophone.ui.actions.QueueDialogs
 import org.akanework.gramophone.ui.components.compose.booleanFlow
 import org.akanework.gramophone.ui.library.LayoutType
@@ -166,7 +167,7 @@ sealed class LibraryTabSpec<T : Any>(
                     env, listOf(item), R.string.delete_really, item.mediaMetadata.title
                 )
                 LibraryMenuAction.Share -> LibraryActions.share(env, item)
-                LibraryMenuAction.AddToPlaylist -> QueueDialogs.addToQueue(env, item)
+                LibraryMenuAction.AddToPlaylist -> PlaylistDialogs.addToPlaylist(env, item)
                 LibraryMenuAction.Rename -> {}
             }
         }
@@ -226,7 +227,7 @@ sealed class LibraryTabSpec<T : Any>(
             context.getString(R.string.unknown_album)
 
         override fun menuActions(item: Album) = listOf(
-            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue, LibraryMenuAction.Delete,
+            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue, LibraryMenuAction.AddToPlaylist, LibraryMenuAction.Delete,
         )
 
         override fun onClick(env: AppActionEnv, state: LibraryTabState<Album>, item: Album, position: Int) {
@@ -246,6 +247,7 @@ sealed class LibraryTabSpec<T : Any>(
                 )
                 LibraryMenuAction.PlayNext -> LibraryActions.playNext(env, item.songList)
                 LibraryMenuAction.AddToQueue -> QueueDialogs.addToQueue(env, item.songList)
+                LibraryMenuAction.AddToPlaylist -> PlaylistDialogs.addToPlaylist(env, item.songList)
                 LibraryMenuAction.Delete -> LibraryActions.deleteSongs(
                     env, item.songList, R.string.delete_really, item.title
                 )
@@ -275,7 +277,7 @@ sealed class LibraryTabSpec<T : Any>(
             context.getString(R.string.unknown_artist)
 
         override fun menuActions(item: Artist) = listOf(
-            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue, LibraryMenuAction.Delete,
+            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue, LibraryMenuAction.AddToPlaylist, LibraryMenuAction.Delete,
         )
 
         override fun onClick(env: AppActionEnv, state: LibraryTabState<Artist>, item: Artist, position: Int) {
@@ -296,6 +298,7 @@ sealed class LibraryTabSpec<T : Any>(
                 )
                 LibraryMenuAction.PlayNext -> LibraryActions.playNext(env, item.songList)
                 LibraryMenuAction.AddToQueue -> QueueDialogs.addToQueue(env, item.songList)
+                LibraryMenuAction.AddToPlaylist -> PlaylistDialogs.addToPlaylist(env, item.songList)
                 LibraryMenuAction.Delete -> LibraryActions.deleteSongs(
                     env, item.songList, R.string.delete_really_artist, item.title
                 )
@@ -318,7 +321,7 @@ sealed class LibraryTabSpec<T : Any>(
             context.getString(R.string.unknown_genre)
 
         override fun menuActions(item: Genre) = listOf(
-            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue,
+            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue, LibraryMenuAction.AddToPlaylist,
         )
 
         override fun onClick(env: AppActionEnv, state: LibraryTabState<Genre>, item: Genre, position: Int) {
@@ -338,6 +341,7 @@ sealed class LibraryTabSpec<T : Any>(
                 )
                 LibraryMenuAction.PlayNext -> LibraryActions.playNext(env, item.songList)
                 LibraryMenuAction.AddToQueue -> QueueDialogs.addToQueue(env, item.songList)
+                LibraryMenuAction.AddToPlaylist -> PlaylistDialogs.addToPlaylist(env, item.songList)
                 else -> {}
             }
         }
@@ -357,7 +361,7 @@ sealed class LibraryTabSpec<T : Any>(
             context.getString(R.string.unknown_year)
 
         override fun menuActions(item: Date) = listOf(
-            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue,
+            LibraryMenuAction.PlayNext, LibraryMenuAction.AddToQueue, LibraryMenuAction.AddToPlaylist,
         )
 
         override fun onClick(env: AppActionEnv, state: LibraryTabState<Date>, item: Date, position: Int) {
@@ -377,6 +381,7 @@ sealed class LibraryTabSpec<T : Any>(
                 )
                 LibraryMenuAction.PlayNext -> LibraryActions.playNext(env, item.songList)
                 LibraryMenuAction.AddToQueue -> QueueDialogs.addToQueue(env, item.songList)
+                LibraryMenuAction.AddToPlaylist -> PlaylistDialogs.addToPlaylist(env, item.songList)
                 else -> {}
             }
         }
@@ -422,6 +427,7 @@ sealed class LibraryTabSpec<T : Any>(
         override fun menuActions(item: Playlist) = buildList {
             add(LibraryMenuAction.PlayNext)
             add(LibraryMenuAction.AddToQueue)
+            add(LibraryMenuAction.AddToPlaylist)
             if (item.title != null) add(LibraryMenuAction.Rename)
             if (item.id != null) add(LibraryMenuAction.Delete)
         }
@@ -443,6 +449,7 @@ sealed class LibraryTabSpec<T : Any>(
                 )
                 LibraryMenuAction.PlayNext -> LibraryActions.playNext(env, item.songList)
                 LibraryMenuAction.AddToQueue -> QueueDialogs.addToQueue(env, item.songList)
+                LibraryMenuAction.AddToPlaylist -> PlaylistDialogs.addToPlaylist(env, item.songList)
                 LibraryMenuAction.Delete -> LibraryActions.deletePlaylist(env, item)
                 LibraryMenuAction.Rename -> LibraryActions.renamePlaylist(env, item)
                 else -> {}
