@@ -20,14 +20,17 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,8 +45,10 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.akanework.gramophone.R
@@ -95,7 +100,7 @@ fun MqListItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .heightIn(min = 56.dp)
+                .heightIn(min = if (mqEnabled) 56.dp else 48.dp)
                 .fillMaxWidth()
                 .padding(horizontal = horizontalPadding, vertical = verticalPadding)
         ) {
@@ -124,7 +129,7 @@ fun MqListItem(
                             },
                         ) {
                             Icon(
-                                painter = painterResource(R.drawable.ic_close),
+                                imageVector = Icons.Outlined.DeleteSweep,
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -162,75 +167,79 @@ fun MqListItem(
 
                     // title line
                     Row(
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
+                            .fillMaxWidth()
                     ) {
-                        Text(
-                            text = titleText,
-                            maxLines = 1,
-                            overflow = TextOverflow.MiddleEllipsis,
-                        )
-                        if (showId) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             Text(
-                                text = "(${mq.id})",
-                                color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
-                                fontSize = 10.sp,
+                                text = titleText,
+                                fontSize = if (isActiveQueue) 20.sp else TextUnit.Unspecified,
+                                fontWeight = if (isActiveQueue) FontWeight.Bold else null,
                                 maxLines = 1,
                                 overflow = TextOverflow.MiddleEllipsis,
-                                modifier = Modifier.padding(start = 8.dp)
+                            )
+                            if (showId) {
+                                Text(
+                                    text = "(${mq.id})",
+                                    color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
+                                    fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.MiddleEllipsis,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
+                        }
+
+                        if (!isOriginal) {
+                            Text(
+                                text = "(+)",
+                                color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
+                                fontSize = 10.sp,
+                                modifier = Modifier
+                                    .padding(horizontal = 8.dp)
                             )
                         }
                     }
                     // extras line
-                    if (!isPinned || !isOriginal) {
+                    if (!isPinned) {
                         Row(
-                            horizontalArrangement =
-                                if (!isPinned) Arrangement.SpaceBetween else Arrangement.End,
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
                                 .padding(horizontal = 16.dp)
                                 .fillMaxWidth()
                         ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (!isPinned && !isActiveQueue) {
-                                    val remainingTimeMs = (expiry!! - System.currentTimeMillis())
-                                    Icon(
-                                        painter = painterResource(
-                                            if (remainingTimeMs < 1800000) {
-                                                R.drawable.ic_warning
-                                            } else {
-                                                R.drawable.ic_keep
-                                            }
-                                        ),
-                                        contentDescription = null,
-                                        modifier = Modifier
-                                            .size(12.dp)
-                                            .clickable(onClick = {
-                                                mqState.togglePin(pinId)
-                                            }),
-                                    )
-                                    Text(
-                                        text = convertDurationToTimeStamp(remainingTimeMs),
-                                        color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
-                                        fontSize = 10.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.MiddleEllipsis,
-                                        modifier = Modifier
-                                            .padding(horizontal = 4.dp)
-                                            .clickable(onClick = {
-                                                mqState.togglePin(pinId)
-                                            }),
-                                    )
-                                }
-                            }
-
-                            if (!isOriginal) {
+                            if (!isActiveQueue) {
+                                val remainingTimeMs = (expiry!! - System.currentTimeMillis())
+                                Icon(
+                                    painter = painterResource(
+                                        if (remainingTimeMs < 1800000) {
+                                            R.drawable.ic_warning
+                                        } else {
+                                            R.drawable.ic_keep
+                                        }
+                                    ),
+                                    contentDescription = null,
+                                    modifier = Modifier
+                                        .size(12.dp)
+                                        .clickable(onClick = {
+                                            mqState.togglePin(pinId)
+                                        }),
+                                )
                                 Text(
-                                    text = "(+)",
+                                    text = convertDurationToTimeStamp(remainingTimeMs),
                                     color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
                                     fontSize = 10.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.MiddleEllipsis,
+                                    modifier = Modifier
+                                        .padding(horizontal = 4.dp)
+                                        .clickable(onClick = {
+                                            mqState.togglePin(pinId)
+                                        }),
                                 )
                             }
                         }
@@ -241,22 +250,23 @@ fun MqListItem(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (isEditAllowed || isActiveQueue || mqState.expanded) {
-                    QueueDropdownMenu(
-                        mqState = mqState,
-                        mq = mq,
-                        isPinned = isPinned,
-                        isActiveQueue = isActiveQueue,
-                    )
-                }
-
-                if (isEditAllowed && !isActiveQueue) {
+                if (false && isEditAllowed && !isActiveQueue) {
                     Icon(
                         imageVector = Icons.Outlined.DragHandle,
                         contentDescription = null,
                         modifier = Modifier
                             .padding(8.dp)
 //                            .draggableHandle()
+                    )
+                }
+                if ((isEditAllowed || mqState.expanded) && !isActiveQueue) {
+                    QueueDropdownMenu(
+                        mqState = mqState,
+                        mq = mq,
+                        isPinned = isPinned,
+                        isActiveQueue = isActiveQueue,
+                        modifier = Modifier
+                            .clip(CircleShape)
                     )
                 }
             }
@@ -274,100 +284,56 @@ fun QueueInfo(
 ) {
     val haptic = LocalHapticFeedback.current
 
-    val mediaItemCount by mqState.mediaItemCount.collectAsState()
-    val durationMs by mqState.durationMs.collectAsState()
+    val activeQueue = mqState.activeQueue?.second ?: return
+    val isPinned = activeQueue.expiry == null
 
-    // clean up later
-    val MediumCornerRadius = 12.dp
-    // clean up later
 
+    // queue title and show multiqueue button
     Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .clickable(onClick = {
-                onDismiss?.invoke()
-            })
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .clickable(enabled = mqEnabled && !dualPane) {
+                mqState.toggleExpand()
+                haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            }
     ) {
-        // queue title and show multiqueue button
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .border(
-                    1.dp,
-                    MaterialTheme.colorScheme.secondary,
-                    RoundedCornerShape(MediumCornerRadius)
-                )
-                .padding(2.dp)
-                .weight(1f)
-                .height(IntrinsicSize.Min)
-                .clickable(enabled = mqEnabled && !dualPane) {
-                    mqState.toggleExpand()
-                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+        MqListItem(
+            mqState = mqState,
+            index = -1,
+            mq = activeQueue,
+            horizontalPadding = 0.dp,
+            verticalPadding = 0.dp,
+            isActiveQueue = true,
+            isEditAllowed = mqState.isEditAllowed,
+            isHighlightedQueue = mqState.expanded && !mqState.isDetached(),
+            mqEnabled = mqEnabled,
+            onClick = {
+                if (mqState.isDetached()) {
+                    mqState.resetHead()
                 }
-        ) {
-            mqState.activeQueue?.let {
-                MqListItem(
-                    mqState = mqState,
-                    index = -1,
-                    mq = it.second,
-                    horizontalPadding = 0.dp,
-                    verticalPadding = 0.dp,
-                    isActiveQueue = true,
-                    isEditAllowed = mqState.isEditAllowed,
-                    isHighlightedQueue = mqState.expanded && !mqState.isDetached(),
-                    mqEnabled = mqEnabled,
-                    onClick = {
-                        if (mqState.isDetached()) {
-                            mqState.resetHead()
-                        }
-                    },
-                    onLongClick = {
-                        mqState.isEditAllowed = !mqState.isEditAllowed
-                    },
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .weight(1f)
-                )
-            }
-            IconButton(
-                enabled = mqState.isEditAllowed || (mqEnabled && !mqState.inactiveQueues.isEmpty() && !dualPane),
-                onClick = {
-                    if (mqState.isEditAllowed) {
-                        mqState.isEditAllowed = false
-                    } else {
-                        mqState.toggleExpand()
-                    }
-                    haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                },
-            ) {
-                Icon(
-                    imageVector = if (mqState.isEditAllowed) {
-                        Icons.AutoMirrored.Outlined.ArrowBack
-                    } else if (mqState.expanded) {
-                        Icons.Outlined.ExpandLess
-                    } else {
-                        Icons.Outlined.ExpandMore
-                    },
-                    contentDescription = null,
-                )
-            }
-        }
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            horizontalAlignment = Alignment.End,
-            modifier = Modifier.padding(horizontal = 8.dp)
-        ) {
-            Text(
-                text = "${mqState.currentMediaItemIndex + 1} / $mediaItemCount",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            Text(
-                text = convertDurationToTimeStamp(durationMs),
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
+            },
+            onLongClick = {
+                mqState.isEditAllowed = !mqState.isEditAllowed
+                if (!mqState.expanded) {
+                    mqState.toggleExpand()
+                }
+            },
+            modifier = Modifier
+                .fillMaxHeight()
+                .weight(1f)
+        )
+        QueueDropdownMenu(
+            mqState = mqState,
+            mq = activeQueue,
+            isPinned = isPinned,
+            isActiveQueue = true,
+            enabled = !mqState.isDetached(),
+            modifier = Modifier
+                .clip(CircleShape)
+        )
     }
 }
 

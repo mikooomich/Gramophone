@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ChevronLeft
@@ -55,6 +56,8 @@ fun ActionDropdown(
                 imageVector = Icons.Outlined.MoreVert,
                 contentDescription = null,
                 tint = LocalContentColor.current.copy(if (enabled) 1f else 0.5f),
+                modifier = Modifier
+                    .size(28.dp)
             )
         } else {
             extraContent()

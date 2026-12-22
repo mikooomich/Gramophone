@@ -21,6 +21,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -29,25 +30,28 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MyLocation
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,41 +59,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import coil3.compose.AsyncImage
 import org.akanework.gramophone.R
 import org.akanework.gramophone.logic.utils.convertDurationToTimeStamp
 import org.akanework.gramophone.ui.components.compose.BottomSheetState
 import org.akanework.gramophone.ui.components.compose.DismissibleRow
+import org.akanework.gramophone.ui.components.compose.bottomSheetDrag
 import org.akanework.gramophone.ui.components.home.EDITABLE_ROW_HEIGHT
 import org.akanework.gramophone.ui.components.home.EDITABLE_ROW_ICON_END
 import org.akanework.gramophone.ui.components.home.EDITABLE_ROW_ICON_START
 import org.akanework.gramophone.ui.components.home.EditableSongRow
 import org.akanework.gramophone.ui.components.home.FloorCenterVertically
 import org.akanework.gramophone.ui.components.home.LIBRARY_PLAYING_CORNER
-import org.akanework.gramophone.ui.components.home.LIST_ROUND_CORNER_SIZE
 import org.akanework.gramophone.ui.components.home.LibraryFastScroller
-import org.akanework.gramophone.ui.components.home.SingleLineText
 import org.akanework.gramophone.ui.components.home.nowPlayingRowColors
-import org.akanework.gramophone.ui.components.home.rememberDefaultCoverPainter
 import org.akanework.gramophone.ui.components.player.ActionBar
 import org.akanework.gramophone.ui.components.player.AnimatedColorScheme
 import org.akanework.gramophone.ui.components.player.FullPlayerActions
 import org.akanework.gramophone.ui.components.player.PlayerSheetPlayerState
-import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_PREVIEW_BOTTOM_PADDING
-import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_PREVIEW_PROGRESS_HEIGHT
 import org.akanework.gramophone.ui.components.player.QueueFabs
 import org.akanework.gramophone.ui.components.player.QueueRow
 import org.akanework.gramophone.ui.components.player.QueueTimeLeft
 import org.akanework.gramophone.ui.components.player.nowPlayingColors
 import org.akanework.gramophone.ui.components.player.rememberArtworkColorScheme
-import org.akanework.gramophone.ui.player.INSETS_N
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -111,9 +110,11 @@ fun QueueBody(
     onClearQueue: () -> Unit,
     dualPane: Boolean,
     fullHeight: Boolean,
+    mqEnabled: Boolean,
     modifier: Modifier = Modifier,
     queueHeader: @Composable BoxScope.(Boolean) -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     val listState = mqState.listState
     val navigationBar = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Scrolls as a dragged row nears the top of the list, or the navigation bar at its end
@@ -167,14 +168,52 @@ fun QueueBody(
                 Modifier
                     .weight(0.55f),
             ) {
-                QueueTimeLeft(
-                    mqState.timer,
-                    ticking = queueSheetState.isExpanded,
-                    Modifier
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = QUEUE_FAB_MARGIN)
-                        .padding(bottom = 8.dp),
-                )
+                ) {
+                    IconButton(
+                        onClick = {
+                            mqState.smoothScrollToCurrent()
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        },
+                    ) {
+                        Icon(Icons.Outlined.MyLocation, stringResource(R.string.scroll_to_playing))
+                    }
+
+                    QueueTimeLeft(
+                        mqState.timer,
+                        ticking = queueSheetState.isExpanded,
+                        Modifier
+                            .padding(horizontal = QUEUE_FAB_MARGIN)
+                    )
+
+                    IconButton(
+                        enabled = mqState.isEditAllowed || (mqEnabled && !mqState.inactiveQueues.isEmpty() && !dualPane),
+                        onClick = {
+                            if (mqState.isEditAllowed) {
+                                mqState.isEditAllowed = false
+                            } else {
+                                mqState.toggleExpand()
+                            }
+                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+                        },
+                        modifier = Modifier.alpha(if (mqEnabled) 1f else 0f)
+                    ) {
+                        Icon(
+                            imageVector = if (mqState.isEditAllowed) {
+                                Icons.AutoMirrored.Outlined.ArrowBack
+                            } else if (mqState.expanded) {
+                                Icons.Outlined.ExpandLess
+                            } else {
+                                Icons.Outlined.ExpandMore
+                            },
+                            contentDescription = null,
+                        )
+                    }
+                }
                 Box(
                     Modifier
                         .fillMaxWidth()
@@ -242,7 +281,6 @@ fun QueueBody(
                 }
                 mqState.removeQueue()
             },
-            onScrollToPlaying = mqState::smoothScrollToCurrent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = navigationBar)
@@ -264,13 +302,12 @@ fun QueueHeader(
     mqEnabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val density = LocalDensity.current
-    val defaultCover = rememberDefaultCoverPainter(R.drawable.ic_default_cover)
+    val haptic = LocalHapticFeedback.current
 
     Column(
         verticalArrangement = if (dualPane) Arrangement.SpaceBetween else Arrangement.Top,
         modifier = modifier
-            .padding(if (!dualPane) insets.only(INSETS_N).asPaddingValues() else PaddingValues(0.dp))
+            .background(if (dualPane) Color.Transparent else scheme.color { surfaceContainerHigh })
             // Faded in as one, the status bar's part with it
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -287,6 +324,7 @@ fun QueueHeader(
                         .fillMaxHeight()
                 } else {
                     Modifier
+                        .windowInsetsPadding(insets.only(WindowInsetsSides.Top))
                 },
             ),
     ) {
@@ -325,54 +363,13 @@ fun QueueHeader(
             }
         }
 
-        Column {
             Row(
                 Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
                 verticalAlignment = FloorCenterVertically,
             ) {
-                ActionBar(mqState, scheme, actions, playerState) {
-                    AsyncImage(
-                        model = playerState.artworkUri,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        error = defaultCover,
-                        fallback = defaultCover,
-                        modifier = Modifier
-                            .size(50.dp)
-                            .clip(RoundedCornerShape(LIST_ROUND_CORNER_SIZE)),
-                    )
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .padding(horizontal = 18.dp),
-                    ) {
-                        SingleLineText(
-                            playerState.title?.toString().orEmpty(),
-                            17.sp,
-                            500,
-                            scheme.color { onSurface },
-                            Modifier.fillMaxWidth(),
-                        )
-                        SingleLineText(
-                            playerState.artist?.toString().orEmpty(), 14.sp, 400,
-                            scheme.color { onSurfaceVariant },
-                            Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
+                ActionBar(mqState, scheme, actions, playerState)
             }
-            LinearProgressIndicator(
-                progress = { playerState.positionFraction.coerceIn(0f, 1f) },
-                drawStopIndicator = { },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(QUEUE_PREVIEW_PROGRESS_HEIGHT),
-                color = scheme.color { primary },
-                trackColor = scheme.color { secondaryContainer },
-            )
-            Spacer(Modifier.height(QUEUE_PREVIEW_BOTTOM_PADDING))
-        }
     }
 }

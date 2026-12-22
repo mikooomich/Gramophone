@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalContext
@@ -62,7 +61,6 @@ import org.akanework.gramophone.ui.components.player.PlayerSheetPlayerState
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.MINI_CORNER
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_HANDLE_THICKNESS
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_HANDLE_WIDTH
-import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_HEADER_HEIGHT
 import org.akanework.gramophone.ui.components.player.queueAlpha
 import org.akanework.gramophone.ui.components.player.rowAlpha
 import org.akanework.gramophone.ui.player.components.ActionBarRow
@@ -140,16 +138,20 @@ fun BottomSheetQueue(
         val queueBodyInsets =
             if (dualPane) {
                 queueInsets.only(INSETS_N)
-            } else if (fullHeight) {
-                queueInsets.only(WindowInsetsSides.Start)
             } else {
-                queueInsets.only(WindowInsetsSides.Start + WindowInsetsSides.Top)
+                queueInsets.only(WindowInsetsSides.Start)
             }
         Column(
             Modifier
                 .padding(queueBodyInsets.asPaddingValues())
                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
         ) {
+            if (!dualPane && fullHeight) {
+                QueueHeader(
+                    queueSheetState, playerState, mqState, actions, scheme,
+                    queueInsets, dualPane, fullHeight, mqEnabled
+                )
+            }
             // queue drag handle
             val description = stringResource(R.string.current_playlist)
             Box(
@@ -163,9 +165,7 @@ fun BottomSheetQueue(
                         onClick = { if (queueSheetState.isExpanded) queueSheetState.collapseSoft() else queueSheetState.expandSoft() },
                     )
                     .semantics { contentDescription = description }
-                    .padding(top = 8.dp + if (!fullHeight && !dualPane) with(density) {
-                        queueInsets.getTop(density).toDp()
-                    } else 0.dp, bottom = 20.dp),
+                    .padding(top = 8.dp, bottom = 20.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(
@@ -192,6 +192,7 @@ fun BottomSheetQueue(
                         onClearQueue = onClearQueue,
                         dualPane = dualPane,
                         fullHeight = fullHeight,
+                        mqEnabled = mqEnabled,
                         modifier = Modifier
                             .fillMaxSize()
                             .graphicsLayer { alpha = queueAlpha(queueSheetState.progress) },
@@ -202,29 +203,6 @@ fun BottomSheetQueue(
                         )
                     }
                 }
-            }
-        }
-
-        // queue header
-        if (showQueueHeader && !queueSheetState.isCollapsed) {
-            val qHeaderTopOffset = with(density) { queueInsets.getTop(density).toDp() }
-            Box(
-                Modifier
-                    .graphicsLayer {
-                        compositingStrategy = CompositingStrategy.ModulateAlpha
-                        val p = queueSheetState.progress.coerceIn(0f, 1f)
-                        translationY =
-                            -(queueSheetState.expandedBound - queueSheetState.value + QUEUE_HEADER_HEIGHT + qHeaderTopOffset).roundToPx() - size.height * (1f - p)
-                        alpha = p
-                    }
-                    .drawBehind {
-                        drawRect(scheme.color { surface })
-                    }
-            ) {
-                QueueHeader(
-                    queueSheetState, playerState, mqState, actions, scheme,
-                    queueInsets, dualPane, fullHeight, mqEnabled
-                )
             }
         }
     }

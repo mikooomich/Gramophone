@@ -225,7 +225,6 @@ fun QueueBody(
                 reveal.hide()
                 mqState.removeQueue()
             },
-            onScrollToPlaying = mqState::smoothScrollToCurrent,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(bottom = navigationBar)
@@ -279,7 +278,6 @@ fun QueueTimeLeft(timer: QueueTimer?, ticking: Boolean, modifier: Modifier = Mod
 @Composable
 fun QueueFabs(
     onClear: () -> Unit,
-    onScrollToPlaying: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -293,9 +291,6 @@ fun QueueFabs(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_queue))
-        }
-        FloatingActionButton(onClick = onScrollToPlaying) {
-            Icon(Icons.Outlined.MyLocation, stringResource(R.string.scroll_to_playing))
         }
     }
 }

@@ -243,11 +243,10 @@ fun BoxWithConstraintsScope.PortraitPlayer(
         )
     }
 
-    val qHeaderTopOffset = with(density) { queueInsets.getTop(density).toDp() }
-    val queueSheetState = rememberBottomSheetState(
+        val queueSheetState = rememberBottomSheetState(
         dismissedBound = 0.dp,
         collapsedBound = queueHeight,
-        expandedBound = sheetState.expandedBound - if (fullHeight) (QUEUE_HEADER_HEIGHT + qHeaderTopOffset) else 0.dp,
+        expandedBound = sheetState.expandedBound,
         initialAnchor = BottomSheetState.COLLAPSED_ANCHOR,
     )
     BottomSheetQueue(

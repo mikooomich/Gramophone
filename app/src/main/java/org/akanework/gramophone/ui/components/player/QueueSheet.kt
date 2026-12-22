@@ -116,7 +116,7 @@ import kotlin.math.pow
 private val PREVIEW_BUTTON_HEIGHT = 48.dp
 private val PREVIEW_BUTTON_CORNER = 6.dp
 private val PREVIEW_BUTTON_END_CORNER = 20.dp
-private val PREVIEW_ICON_SIZE = 22.dp
+private val PREVIEW_ICON_SIZE = 28.dp
 
 /** How far up the queue is when the bottom row has faded out, and the queue starts to fade in. */
 private const val ROW_FADE_END = 0.3f
@@ -452,7 +452,7 @@ fun ActionBar(
     actions: FullPlayerActions,
     player: PlayerSheetPlayerState,
     modifier: Modifier = Modifier,
-    centerContent: @Composable RowScope.() -> Unit,
+    centerContent: @Composable RowScope.() -> Unit = {},
 ) {
     val repeatMode by mqState.repeatMode.collectAsState()
     val shuffleModeEnabled by mqState.shuffleModeEnabled.collectAsState()
@@ -477,7 +477,7 @@ fun ActionBar(
             TileButton(
                 enabled = !isDetached,
                 onClick = actions.cycleRepeat,
-                modifier = Modifier.size(30.dp, PREVIEW_BUTTON_HEIGHT),
+                modifier = Modifier.size(36.dp, PREVIEW_BUTTON_HEIGHT),
                 shape = StartShape,
                 container = scheme.colorProducer { if (isDetached) this.surfaceContainerLow else secondaryContainer },
             ) {
@@ -498,7 +498,7 @@ fun ActionBar(
                 onClick = {
                     actions.toggleShuffle(!shuffleModeEnabled)
                 },
-                modifier = Modifier.size(34.dp, PREVIEW_BUTTON_HEIGHT),
+                modifier = Modifier.size(40.dp, PREVIEW_BUTTON_HEIGHT),
                 shape = EndShape,
                 container = scheme.colorProducer { if (isDetached) this.surfaceContainerLow else secondaryContainer },
             ) {
@@ -530,7 +530,7 @@ fun ActionBar(
             TileButton(
                 enabled = !isDetached,
                 onClick = actions.previous,
-                modifier = Modifier.size(30.dp, PREVIEW_BUTTON_HEIGHT),
+                modifier = Modifier.size(36.dp, PREVIEW_BUTTON_HEIGHT),
                 shape = StartShape,
                 container = scheme.colorProducer { if (isDetached) this.surfaceContainerLow else tertiaryContainer },
             ) {
@@ -550,7 +550,7 @@ fun ActionBar(
                         actions.playPause()
                     }
                 },
-                modifier = Modifier.size(34.dp, PREVIEW_BUTTON_HEIGHT),
+                modifier = Modifier.size(40.dp, PREVIEW_BUTTON_HEIGHT),
                 shape = MiddleShape,
                 container = scheme.colorProducer { primaryContainer },
             ) {
@@ -566,7 +566,7 @@ fun ActionBar(
             TileButton(
                 enabled = !isDetached,
                 onClick = actions.next,
-                modifier = Modifier.size(30.dp, PREVIEW_BUTTON_HEIGHT),
+                modifier = Modifier.size(36.dp, PREVIEW_BUTTON_HEIGHT),
                 shape = EndShape,
                 container = scheme.colorProducer { if (isDetached) this.surfaceContainerLow else tertiaryContainer },
             ) {
