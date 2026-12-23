@@ -54,7 +54,6 @@ fun ExperimentalSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     val colorAccuracy = rememberBooleanPreference("color_accuracy", false)
     val offload = rememberStringPreference("offload", "0")
     val mqEnable = rememberBooleanPreference("mq_enable", false)
-    val playerRw = rememberBooleanPreference("player_rw", true)
 
     val rows = buildList<@Composable (Shape) -> Unit> {
         add { shape ->
@@ -98,17 +97,6 @@ fun ExperimentalSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                 checked = mqEnable.value,
                 onCheckedChange = { mqEnable.set(it) },
             )
-        }
-        add { shape ->
-            SwitchPreferenceRow(
-                shape,
-                title = "Player Rewrite",
-                checked = playerRw.value,
-                onCheckedChange = { playerRw.set(it) },
-            )
-        }
-        add { shape ->
-            DbDebugScreen(shape)
         }
     }
 

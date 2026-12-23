@@ -17,6 +17,10 @@
 
 package org.akanework.gramophone.ui.intent
 
+import org.akanework.gramophone.ui.intent.PlayIntents.FAVORITE_ENTRY
+import org.akanework.gramophone.ui.intent.PlayIntents.PLAYBACK_AUTO_PLAY_ID
+
+
 /**
  * Extras understood by [org.akanework.gramophone.ui.MainActivity]. The string values are an
  * external contract (the playback service's notifications, the media button receiver, other apps

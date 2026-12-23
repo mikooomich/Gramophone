@@ -2,7 +2,6 @@ package org.akanework.gramophone.ui.player.components
 
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,19 +22,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.DragHandle
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,7 +38,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.rememberNestedScrollInteropConnection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -160,7 +152,7 @@ fun MqListItem(
                     } else {
                         "${index + 1}. ${mq.title}"
                     }
-                    val showId = Flags.MQ_ALWAYS_SHOW_QUEUE_ID ||
+                    val showId = Flags.MQ_ALWAYS_SHOW_QUEUE_ID || (isEditAllowed || mqState.expanded) &&
                             (mqState.inactiveQueues + mqState.activeQueue?.second)
                                 .filterNotNull()
                                 .any { it.id != mq.id && it.title == mq.title }
@@ -178,7 +170,6 @@ fun MqListItem(
                             Text(
                                 text = titleText,
                                 fontSize = if (isActiveQueue) 20.sp else TextUnit.Unspecified,
-                                fontWeight = if (isActiveQueue) FontWeight.Bold else null,
                                 maxLines = 1,
                                 overflow = TextOverflow.MiddleEllipsis,
                             )
@@ -194,7 +185,7 @@ fun MqListItem(
                             }
                         }
 
-                        if (!isOriginal) {
+                        if ((isEditAllowed || mqState.expanded) && !isOriginal) {
                             Text(
                                 text = "(+)",
                                 color = MaterialTheme.colorScheme.onSurface.copy(0.7f),
@@ -263,6 +254,7 @@ fun MqListItem(
                     QueueDropdownMenu(
                         mqState = mqState,
                         mq = mq,
+                        mqEnabled = mqEnabled,
                         isPinned = isPinned,
                         isActiveQueue = isActiveQueue,
                         modifier = Modifier
@@ -328,6 +320,7 @@ fun QueueInfo(
         QueueDropdownMenu(
             mqState = mqState,
             mq = activeQueue,
+            mqEnabled = mqEnabled,
             isPinned = isPinned,
             isActiveQueue = true,
             enabled = !mqState.isDetached(),

@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.graphics.TypefaceCompat
 import org.akanework.gramophone.ui.components.compose.rememberBooleanPreference
+import org.akanework.gramophone.ui.theme.AppFont.isEnabled
 
 /*
  * App typeface: the system's Google Sans Flex when the device has it (Pixels register it as a

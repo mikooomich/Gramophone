@@ -17,7 +17,6 @@
 
 package org.akanework.gramophone.ui.player
 
-import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -45,6 +44,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -61,16 +61,23 @@ import androidx.compose.ui.unit.dp
 import org.akanework.gramophone.R
 import org.akanework.gramophone.ui.components.compose.BottomSheetState
 import org.akanework.gramophone.ui.components.player.FullPlayerActions
-import org.akanework.gramophone.ui.components.player.MiniBarColors
 import org.akanework.gramophone.ui.components.player.NowPlayingColors
 import org.akanework.gramophone.ui.components.player.PlayPauseIcon
 import org.akanework.gramophone.ui.components.player.PlayerSheetPlayerState
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.MINI_ARTWORK_CORNER
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.MINI_BUTTON_SIZE
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.MINI_ICON_SIZE
+import org.akanework.gramophone.ui.components.player.PlayerUtilities.MiniPlayerHeight
 import org.akanework.gramophone.ui.player.components.PlayerArtwork
 
-@SuppressLint("UnusedBoxWithConstraintsScope")
+/** Mini bar text and play button colors. */
+@Immutable
+data class MiniBarColors(
+    val content: Color,
+    val playButton: Color,
+    val onPlayButton: Color,
+)
+
 @Composable
 fun MiniPlayer(
     sheetState: BottomSheetState,

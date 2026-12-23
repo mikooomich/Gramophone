@@ -18,17 +18,8 @@
 package org.akanework.gramophone.ui.components.player
 
 import android.content.Context
-import androidx.activity.BackEventCompat
-import androidx.activity.OnBackPressedCallback
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.union
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -40,12 +31,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -64,6 +51,7 @@ import org.akanework.gramophone.logic.getTimer
 import org.akanework.gramophone.logic.playOrPause
 import org.akanework.gramophone.logic.setTimer
 import org.akanework.gramophone.ui.MediaControllerViewModel
+import org.akanework.gramophone.ui.components.compose.BottomSheetState
 import org.akanework.gramophone.ui.components.lyrics.LyricsOverlayState
 import org.akanework.gramophone.ui.nav.AlbumKey
 import org.akanework.gramophone.ui.nav.ArtistKey
@@ -73,7 +61,6 @@ import org.koin.compose.viewmodel.koinActivityViewModel
 import uk.akane.libphonograph.items.albumId
 import uk.akane.libphonograph.items.artistId
 import uk.akane.libphonograph.manipulator.PlaylistSerializer
-import kotlin.math.roundToInt
 
 /** What the pages may ask of the player sheet. */
 interface PlayerSheetHandle {
@@ -171,6 +158,8 @@ class PlayerSheetController internal constructor(
         )
     }
 
+    var sheetState: BottomSheetState? = null
+
     var active by mutableStateOf(false)
         private set
 
@@ -186,15 +175,8 @@ class PlayerSheetController internal constructor(
     /** Bottom padding (px) lists need so the mini player does not cover them, 0 when hidden. */
     val bottomPadding: Int by derivedStateOf { if (shown) collapsedFootprint else 0 }
 
-    /**
-     * Whether the sheet covers the whole screen, so the pages under it needn't be drawn. Reads
-     * snapshot state: read it in the draw phase to be redrawn when the sheet starts to move.
-     */
-    val coversScreen: Boolean
-        get() = sheetState.coversScreen
-
     override fun open() {
-        if (shown) sheetState.expand()
+        if (shown) sheetState?.expandSoft()
     }
 
     // The whole expand/collapse animation is driven by a single 0..1 progress. It runs on the
@@ -204,7 +186,6 @@ class PlayerSheetController internal constructor(
     // and a frame now and then showed the previous progress with the next one jumping two steps.
     private val sheetScope =
         CoroutineScope(parentScope.coroutineContext + Job(parentScope.coroutineContext.job))
-    internal val sheetState = NowPlayingSheetState(sheetScope)
     private val clock = PlaybackClock(PlaybackClock.playerFor { mediaController.get() })
     internal val playerState = PlayerSheetPlayerState(clock)
     internal val lyrics = LyricsOverlayState(sheetScope, clock)
@@ -212,7 +193,6 @@ class PlayerSheetController internal constructor(
     /** Whether the top page is themed from a cover, see [PlayerSheet]'s pageTinted. */
     internal val pageTinted: Boolean by derivedStateOf { navViewModel.topScheme != null }
 
-    internal val queueReveal = QueueRevealState(sheetScope)
 
     /** The mini bar's [collapsedFootprint] (px), set by [PlayerSheetHost] from the insets. */
     internal var collapsedFootprint by mutableIntStateOf(0)
@@ -258,7 +238,7 @@ class PlayerSheetController internal constructor(
             state = playerState,
             clock = clock,
             polling = { shown },
-            expanded = { sheetState.expandedTarget },
+            expanded = { sheetState?.isExpanded == true },
             onMediaChanged = ::refreshVisibility,
         )
     }
@@ -270,7 +250,7 @@ class PlayerSheetController internal constructor(
         seekBack = { instance?.seekBack() },
         seekForward = { instance?.seekForward() },
         seekTo = clock::seekTo,
-        minimize = { sheetState.collapse() },
+        minimize = { sheetState?.collapseSoft() },
         cycleRepeat = {
             instance?.let { c ->
                 c.repeatMode = when (c.repeatMode) {
@@ -288,11 +268,11 @@ class PlayerSheetController internal constructor(
         },
         showLyrics = { lyrics.fadeIn() },
         openAlbum = {
-            sheetState.collapse()
+            sheetState?.collapseSoft()
             navViewModel.navigateTo(AlbumKey(instance?.currentMediaItem?.mediaMetadata?.albumId))
         },
         openArtist = {
-            sheetState.collapse()
+            sheetState?.collapseSoft()
             val artistId = instance?.currentMediaItem?.mediaMetadata?.artistId
             navViewModel.navigateTo(ArtistKey(artistId, false))
         },
@@ -324,7 +304,7 @@ class PlayerSheetController internal constructor(
 
     private fun savedState() = PlayerSheetSavedState(
         // Still to be expanded again if saved before the restored sheet has shown
-        expanded = sheetState.expandedTarget || pendingExpanded,
+        expanded = sheetState?.isExpanded == true || pendingExpanded,
         positionMs = clock.positionMs,
         durationMs = clock.durationMs,
         lyricsVisible = lyrics.visible,
@@ -333,7 +313,7 @@ class PlayerSheetController internal constructor(
     /** Shows the sheet on a page that wants it while there's something to play, or hides it. */
     private fun refreshVisibility() {
         val player = instance
-        active = (player?.mediaItemCount ?: 0) > 0
+        val active = (player?.mediaItemCount ?: 0) > 0
         val show = visible && active
         val expand = show && pendingExpanded
         // Settled once the player is connected on a page that wants the sheet. With nothing to
@@ -352,120 +332,12 @@ class PlayerSheetController internal constructor(
         }
         if (shown == show) return
         shown = show
-        sheetState.slide(show)
-        if (!show) {
-            sheetState.snapToCollapsed()
+        if (!active) {
+            sheetState?.forceDismiss()
         } else if (expand) {
-            sheetState.snapToExpanded()
-        }
-    }
-}
-
-/**
- * The sheet of [controller], with the queue under the full player. Composed after the pages so it
- * draws over them and its back callback, added to the dispatcher after theirs, takes priority
- * over them.
- */
-@Composable
-fun PlayerSheetHost(controller: PlayerSheetController, modifier: Modifier = Modifier) {
-    // The mini bar applies the system bar and cutout insets itself. The sheet spans them.
-    val windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-    val density = LocalDensity.current
-    val direction = LocalLayoutDirection.current
-    val insets = SheetInsets(
-        left = windowInsets.getLeft(density, direction),
-        top = windowInsets.getTop(density),
-        right = windowInsets.getRight(density, direction),
-        bottom = windowInsets.getBottom(density),
-    )
-    val footprint = collapsedFootprint(insets.bottom.toFloat(), density).roundToInt()
-    SideEffect { controller.collapsedFootprint = footprint }
-    PlayerSheetBackHandler(controller.sheetState, controller.lyrics, controller.queueReveal)
-    // The player slides back over the queue as it collapses
-    LaunchedEffect(controller) {
-        snapshotFlow { controller.sheetState.expandedTarget }.collect {
-            if (!it) controller.queueReveal.hide()
-        }
-    }
-
-    PlayerSheet(
-        state = controller.sheetState,
-        mediaController = controller.mediaController,
-        player = controller.playerState,
-        insets = insets,
-        pageTinted = controller.pageTinted,
-        lyrics = controller.lyrics,
-        queue = controller.queueReveal,
-        actions = controller.actions,
-        dialogCallbacks = controller.dialogCallbacks,
-        modifier = modifier,
-    )
-}
-
-/** What a back gesture puts away, see [PlayerSheetBackHandler]. */
-private enum class BackTarget { Lyrics, Queue, Sheet }
-
-/**
- * Collapses the expanded [sheet] on back, following the predictive back gesture, or first fades
- * out the [lyrics] over it, or slides it back over the [queue]. Only enabled while the sheet is
- * (going to be) expanded.
- */
-@Composable
-private fun PlayerSheetBackHandler(
-    sheet: NowPlayingSheetState,
-    lyrics: LyricsOverlayState,
-    queue: QueueRevealState,
-) {
-    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
-        ?: return
-    val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(backDispatcher, lifecycleOwner, sheet, lyrics, queue) {
-        val callback = object : OnBackPressedCallback(enabled = false) {
-            // Picked when the gesture starts: the queue, say, is gone by the time it ends
-            private var target: BackTarget? = null
-
-            private fun target() = target ?: when {
-                lyrics.visible -> BackTarget.Lyrics
-                queue.shown -> BackTarget.Queue
-                else -> BackTarget.Sheet
-            }
-
-            override fun handleOnBackStarted(backEvent: BackEventCompat) {
-                target = target()
-                if (target == BackTarget.Lyrics) lyrics.onBackStarted()
-            }
-
-            override fun handleOnBackProgressed(backEvent: BackEventCompat) {
-                when (target()) {
-                    BackTarget.Lyrics -> lyrics.onBackProgressed(backEvent.progress)
-                    BackTarget.Queue -> queue.onBackProgress(backEvent.progress)
-                    BackTarget.Sheet -> sheet.onBackProgress(backEvent.progress)
-                }
-            }
-
-            override fun handleOnBackPressed() {
-                when (target()) {
-                    BackTarget.Lyrics -> lyrics.onBackPressed()
-                    BackTarget.Queue -> queue.hide()
-                    BackTarget.Sheet -> sheet.collapse()
-                }
-                target = null
-            }
-
-            override fun handleOnBackCancelled() {
-                when (target()) {
-                    BackTarget.Lyrics -> lyrics.onBackCancelled()
-                    BackTarget.Queue -> queue.reveal()
-                    BackTarget.Sheet -> sheet.expand()
-                }
-                target = null
-            }
-        }
-        backDispatcher.addCallback(lifecycleOwner, callback)
-        try {
-            snapshotFlow { sheet.expandedTarget }.collect { callback.isEnabled = it }
-        } finally {
-            callback.remove()
+            sheetState?.expandSoft()
+        } else if (show) {
+            sheetState?.dismiss()
         }
     }
 }

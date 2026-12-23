@@ -21,7 +21,6 @@ import org.akanework.gramophone.BuildConfig
 import org.akanework.gramophone.R
 import org.akanework.gramophone.logic.MultiQueueObject
 import org.akanework.gramophone.ui.actions.PlaylistDialogs
-import org.akanework.gramophone.ui.actions.QueueDialogs
 import org.akanework.gramophone.ui.actions.rememberAppActionEnv
 import org.akanework.gramophone.ui.player.components.MqState
 
@@ -31,6 +30,7 @@ import org.akanework.gramophone.ui.player.components.MqState
 fun QueueDropdownMenu(
     mqState: MqState,
     mq: MultiQueueObject,
+    mqEnabled: Boolean,
     isActiveQueue: Boolean,
     isPinned: Boolean,
     modifier: Modifier = Modifier,
@@ -118,16 +118,18 @@ fun QueueDropdownMenu(
                 },
             )
         )
-    }
-    actions.addAll(
-        listOf(
+        if (mqEnabled) {
             DropdownItem(
                 title = stringResource(R.string.add_to_queue),
                 leadingIcon = null,
                 action = {
                     mqState.addToQueue(if (mq == mqState.activeQueue?.second) -1 else id)
                 },
-            ),
+            )
+        }
+    }
+    actions.addAll(
+        listOf(
             DropdownItem(
                 title = stringResource(R.string.add_to_playlist),
                 leadingIcon = null,

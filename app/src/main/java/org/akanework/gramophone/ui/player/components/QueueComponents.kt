@@ -17,6 +17,7 @@
 
 package org.akanework.gramophone.ui.player.components
 
+import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -40,38 +41,49 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.DeleteSweep
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
+import kotlinx.coroutines.delay
 import org.akanework.gramophone.R
 import org.akanework.gramophone.logic.utils.convertDurationToTimeStamp
 import org.akanework.gramophone.ui.components.compose.BottomSheetState
 import org.akanework.gramophone.ui.components.compose.DismissibleRow
-import org.akanework.gramophone.ui.components.compose.bottomSheetDrag
+import org.akanework.gramophone.ui.components.compose.TileButton
+import org.akanework.gramophone.ui.components.compose.TintedIcon
 import org.akanework.gramophone.ui.components.home.EDITABLE_ROW_HEIGHT
 import org.akanework.gramophone.ui.components.home.EDITABLE_ROW_ICON_END
 import org.akanework.gramophone.ui.components.home.EDITABLE_ROW_ICON_START
@@ -84,9 +96,6 @@ import org.akanework.gramophone.ui.components.player.ActionBar
 import org.akanework.gramophone.ui.components.player.AnimatedColorScheme
 import org.akanework.gramophone.ui.components.player.FullPlayerActions
 import org.akanework.gramophone.ui.components.player.PlayerSheetPlayerState
-import org.akanework.gramophone.ui.components.player.QueueFabs
-import org.akanework.gramophone.ui.components.player.QueueRow
-import org.akanework.gramophone.ui.components.player.QueueTimeLeft
 import org.akanework.gramophone.ui.components.player.nowPlayingColors
 import org.akanework.gramophone.ui.components.player.rememberArtworkColorScheme
 import sh.calvin.reorderable.ReorderableItem
@@ -97,12 +106,10 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 private val QUEUE_FAB_MARGIN = 16.dp
 private val QUEUE_FAB_GAP = 12.dp
 
-/**
- * The queue of [controller], brought up and put away (as when it's cleared) by [reveal]. The
- * caller keeps it clear of the cutouts and side navigation bars, it pads its songs for the bottom
- * one. It carries on across the controller going away as the activity stops and a new one
- * connecting as it starts again.
- */
+@Stable
+class QueueRow(val key: Long, val item: MediaItem)
+
+
 @Composable
 fun QueueBody(
     mqState: MqState,
@@ -173,14 +180,24 @@ fun QueueBody(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 ) {
-                    IconButton(
+                    val iconBackgroundColor = MaterialTheme.colorScheme.secondaryContainer
+                    val iconColor = MaterialTheme.colorScheme.secondary
+                    TileButton(
                         onClick = {
                             mqState.smoothScrollToCurrent()
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         },
+                        shape = CircleShape,
+                        container = { iconBackgroundColor },
                     ) {
-                        Icon(Icons.Outlined.MyLocation, stringResource(R.string.scroll_to_playing))
+                        TintedIcon(
+                            Icons.Outlined.MyLocation,
+                            { iconColor },
+                            Modifier.padding(4.dp).size(24.dp),
+                            stringResource(R.string.scroll_to_playing),
+                        )
                     }
 
                     QueueTimeLeft(
@@ -188,10 +205,10 @@ fun QueueBody(
                         ticking = queueSheetState.isExpanded,
                         Modifier
                             .padding(horizontal = QUEUE_FAB_MARGIN)
+                            .weight(1f, false)
                     )
 
-                    IconButton(
-                        enabled = mqState.isEditAllowed || (mqEnabled && !mqState.inactiveQueues.isEmpty() && !dualPane),
+                    TileButton(
                         onClick = {
                             if (mqState.isEditAllowed) {
                                 mqState.isEditAllowed = false
@@ -200,24 +217,29 @@ fun QueueBody(
                             }
                             haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                         },
-                        modifier = Modifier.alpha(if (mqEnabled) 1f else 0f)
+                        shape = CircleShape,
+                        enabled = mqState.isEditAllowed || (mqEnabled && !mqState.inactiveQueues.isEmpty() && !dualPane),
+                        container = { iconBackgroundColor },
                     ) {
-                        Icon(
-                            imageVector = if (mqState.isEditAllowed) {
+                        TintedIcon(
+                            if (mqState.isEditAllowed) {
                                 Icons.AutoMirrored.Outlined.ArrowBack
                             } else if (mqState.expanded) {
                                 Icons.Outlined.ExpandLess
                             } else {
                                 Icons.Outlined.ExpandMore
                             },
-                            contentDescription = null,
+                            { iconColor },
+                            Modifier.padding(4.dp).size(24.dp),
+                            null,
                         )
                     }
                 }
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .weight(1f),
+                        .weight(1f)
+                        .padding(top = 4.dp),
                 ) {
                     LazyColumn(
                         state = listState,
@@ -313,7 +335,7 @@ fun QueueHeader(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClickLabel = stringResource(R.string.expand_less),
-                onClick = queueSheetState::collapseSoft,
+                onClick = { actions.minimize() },
             )
             // In line with the songs' drag handles and remove buttons under it
             .padding(start = EDITABLE_ROW_ICON_START, top = 2.dp, end = EDITABLE_ROW_ICON_END)
@@ -371,5 +393,61 @@ fun QueueHeader(
             ) {
                 ActionBar(mqState, scheme, actions, playerState)
             }
+    }
+}
+
+@Composable
+private fun QueueTimeLeft(timer: QueueTimer?, ticking: Boolean, modifier: Modifier = Modifier) {
+    val now by produceState(SystemClock.elapsedRealtime(), timer, ticking) {
+        value = SystemClock.elapsedRealtime()
+        if (timer == null || !timer.running || !ticking) return@produceState
+        while (true) {
+            val left = timer.remainingMs - (value - timer.atRealtime)
+            if (left <= 0) break
+            // Up to the next whole second, when what's shown changes
+            delay(left % 1000 + 1)
+            value = SystemClock.elapsedRealtime()
+        }
+    }
+    val text = if (timer == null) {
+        ""
+    } else {
+        val left = if (timer.running) timer.remainingMs - (now - timer.atRealtime) else timer.remainingMs
+        // Rounded up, to read 0:00 only once it's over
+        val leftSeconds = (left.coerceAtLeast(0) + 999) / 1000
+        stringResource(
+            R.string.duration_queue,
+            (leftSeconds * 1000).convertDurationToTimeStamp(true),
+            timer.totalMs.convertDurationToTimeStamp(true),
+        )
+    }
+    Text(
+        text,
+        modifier = modifier,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.labelLarge,
+    )
+}
+
+@Composable
+private fun QueueFabs(
+    onClear: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(QUEUE_FAB_GAP),
+    ) {
+        SmallFloatingActionButton(
+            onClick = onClear,
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
+            Icon(Icons.Outlined.DeleteSweep, stringResource(R.string.clear_queue))
+        }
     }
 }

@@ -57,7 +57,7 @@ import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import org.akanework.gramophone.R
 import org.akanework.gramophone.logic.getPlayerUiCapabilities
-import org.akanework.gramophone.logic.utils.Flags
+import org.akanework.gramophone.logic.library.LibraryWriteRepository
 import org.akanework.gramophone.ui.components.compose.AppDialogHost
 import org.akanework.gramophone.ui.components.compose.AppDialogHostState
 import org.akanework.gramophone.ui.components.compose.BottomSheetState
@@ -67,12 +67,12 @@ import org.akanework.gramophone.ui.components.compose.rememberBottomSheetState
 import org.akanework.gramophone.ui.components.compose.rememberIntPreference
 import org.akanework.gramophone.ui.components.player.LocalPlayerSheet
 import org.akanework.gramophone.ui.components.player.PlayerSheetController
-import org.akanework.gramophone.ui.components.player.PlayerSheetHost
+import org.akanework.gramophone.ui.components.player.PlayerUtilities.INSETS_3
+import org.akanework.gramophone.ui.components.player.PlayerUtilities.MiniPlayerHeight
+import org.akanework.gramophone.ui.components.player.PlayerUtilities.QueueHeight
+import org.akanework.gramophone.ui.components.player.rememberPlayerSheetController
 import org.akanework.gramophone.ui.player.BottomSheetPlayer
-import org.akanework.gramophone.ui.player.INSETS_3
-import org.akanework.gramophone.ui.player.MiniPlayerHeight
 import org.akanework.gramophone.ui.player.PlayerLayout
-import org.akanework.gramophone.ui.player.QueueHeight
 import org.akanework.gramophone.ui.screens.HomeScreen
 import org.akanework.gramophone.ui.screens.LibrarySubScreen
 import org.akanework.gramophone.ui.screens.PlaylistEditScreen
@@ -91,6 +91,7 @@ import org.akanework.gramophone.ui.screens.settings.OssLicensesScreen
 import org.akanework.gramophone.ui.screens.settings.PlayerSettingsScreen
 import org.akanework.gramophone.ui.screens.settings.ReplayGainSettingsScreen
 import org.akanework.gramophone.ui.screens.settings.ThemeSettingsScreen
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinActivityViewModel
 import kotlin.random.Random
 
@@ -285,6 +286,8 @@ fun AppRoot(
     }
     val playerBottomPadding = playerSheet.bottomPadding
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val context = LocalContext.current
+
         CompositionLocalProvider(
             LocalAppDialogs provides dialogs,
             LocalPlayerSheet provides playerSheet,
@@ -293,9 +296,10 @@ fun AppRoot(
                 // Not drawn while the expanded player covers them: the lyrics redraw every frame
                 // while they scroll, and would have the pages (and their blurred bars) redrawn
                 // underneath each time.
+                println("wtf " + playerSheet.sheetState?.isExpanded)
                 AppNavHost(
                     navViewModel,
-                    Modifier.drawWithContent { if (!playerSheet.coversScreen) drawContent() },
+                    Modifier.drawWithContent { if (playerSheet.sheetState?.isExpanded != true) drawContent() },
                 )
             }
         }
@@ -320,67 +324,50 @@ fun AppRoot(
             )
         }
 
-        val playerRw = rememberBooleanPreference("player_rw", true).value
+        val density = LocalDensity.current
+        val windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+        val (canSupportDualPane, canSupportFullHeight) = context.getPlayerUiCapabilities(maxWidth, maxHeight)
 
-        if (Flags.PLAYER_REWRITE && playerRw) {
-            val context = LocalContext.current
-            val density = LocalDensity.current
-            val windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout)
-            val (canSupportDualPane, canSupportFullHeight) = context.getPlayerUiCapabilities(maxWidth, maxHeight)
+        val mqEnable = rememberBooleanPreference("mq_enable", false).value
+        val cookieCover = rememberBooleanPreference("cookie_cover", false).value
+        val expandedArtCorner = rememberIntPreference(
+            "album_round_corner", integerResource(R.integer.round_corner_radius)
+        ).value.dp
 
-            val mqEnable = rememberBooleanPreference("mq_enable", false).value
-            val cookieCover = rememberBooleanPreference("cookie_cover", false).value
-            val expandedArtCorner = rememberIntPreference(
-                "album_round_corner", integerResource(R.integer.round_corner_radius)
-            ).value.dp
-
-            // player sheet has 2 modes, whole screen (landscape), or with queue sheet inset (portrait)
-            val playerInsets = if (canSupportDualPane) {
-                windowInsets
-            } else {
-                windowInsets.add(WindowInsets(bottom = QueueHeight))
-            }
-            // queue sheet has 2 modes, whole screen (mq + landscape), or right side sheet (not mq + landscape)
-            val queueInsets = if (mqEnable) {
-                windowInsets
-            } else {
-                windowInsets.only(INSETS_3)
-            }
-
-            val playerLayout = PlayerLayout(
-                playerInsets, queueInsets, canSupportDualPane, canSupportFullHeight, mqEnable, cookieCover,
-                MiniPlayerHeight + with(density) { windowInsets.getBottom(density).toDp() },
-                QueueHeight + with(density) { windowInsets.getBottom(density).toDp() }, expandedArtCorner
-            )
-
-            playerSheet.collapsedFootprint = with(density) { playerLayout.miniPlayerHeight.toPx().toInt() }
-
-            val playerSheetState = rememberBottomSheetState(
-                dismissedBound = 0.dp,
-                collapsedBound = playerLayout.miniPlayerHeight,
-                expandedBound = maxHeight,
-                initialAnchor = BottomSheetState.DISMISSED_ANCHOR
-            )
-
-            // sheet is visible if items in player, except some full screen menus
-            LaunchedEffect(playerSheet.active,playerSheet.visible ) {
-                if (playerSheet.active && playerSheet.visible && playerSheetState.isDismissed) {
-                    playerSheetState.collapseSoft()
-                } else if (!playerSheet.visible && !playerSheetState.isDismissed) {
-                    playerSheetState.forceDismiss()
-                }
-            }
-            BottomSheetPlayer(
-                playerSheetState = playerSheetState,
-                sheetController = playerSheet,
-                playerLayout = playerLayout
-            )
-
+        // player sheet has 2 modes, whole screen (landscape), or with queue sheet inset (portrait)
+        val playerInsets = if (canSupportDualPane) {
+            windowInsets
         } else {
-            // Drawn above the pages, dialogs and snackbar. Composed after the pages so its back
-            // callback takes priority over theirs.
-            PlayerSheetHost(playerSheet)
+            windowInsets.add(WindowInsets(bottom = QueueHeight))
         }
+        // queue sheet has 2 modes, whole screen (mq + landscape), or right side sheet (not mq + landscape)
+        val queueInsets = if (mqEnable) {
+            windowInsets
+        } else {
+            windowInsets.only(INSETS_3)
+        }
+
+        val playerLayout = PlayerLayout(
+            playerInsets, queueInsets, canSupportDualPane, canSupportFullHeight, mqEnable, cookieCover,
+            MiniPlayerHeight + with(density) { windowInsets.getBottom(density).toDp() },
+            QueueHeight + with(density) { windowInsets.getBottom(density).toDp() }, expandedArtCorner
+        )
+
+        val playerSheetState = rememberBottomSheetState(
+            dismissedBound = 0.dp,
+            collapsedBound = playerLayout.miniPlayerHeight,
+            expandedBound = maxHeight,
+            initialAnchor = BottomSheetState.DISMISSED_ANCHOR
+        )
+
+        playerSheet.sheetState = playerSheetState
+        playerSheet.collapsedFootprint = with(density) { playerLayout.miniPlayerHeight.toPx().toInt() }
+
+        BottomSheetPlayer(
+            playerSheetState = playerSheetState,
+            sheetController = playerSheet,
+            playerLayout = playerLayout
+        )
     }
 }
 

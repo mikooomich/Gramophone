@@ -38,6 +38,7 @@ import org.akanework.gramophone.logic.getBooleanStrict
 import org.akanework.gramophone.logic.needsMissingOnDestroyCallWorkarounds
 import org.akanework.gramophone.logic.postAtFrontOfQueueAsync
 import org.akanework.gramophone.logic.ui.BaseActivity
+import org.akanework.gramophone.ui.MainActivity.Companion.SPLASH_TIMEOUT_MS
 import org.akanework.gramophone.ui.intent.PlayIntentParser
 import org.akanework.gramophone.ui.intent.PlayIntentViewModel
 import org.akanework.gramophone.ui.nav.HomeKey

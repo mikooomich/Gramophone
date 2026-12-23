@@ -181,7 +181,7 @@ fun GroupButton(
 @Composable
 fun GroupToggleButton(
     icon: ImageVector,
-    contentDescription: String,
+    contentDescription: String?,
     tint: ColorProducer,
     shapes: ToggleButtonShapes,
     container: Color,

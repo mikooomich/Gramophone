@@ -38,6 +38,7 @@ import org.akanework.gramophone.logic.emitOrDie
 import org.akanework.gramophone.logic.utils.flows.PauseManagingSharedFlow.Companion.sharePauseableIn
 import org.akanework.gramophone.ui.LibraryAdapterTypes
 import org.akanework.gramophone.ui.library.Sorter
+import org.akanework.gramophone.ui.state.FolderPage.Companion.ROOT_TITLE
 import uk.akane.libphonograph.items.FileNode
 import uk.akane.libphonograph.reader.FlowReader
 

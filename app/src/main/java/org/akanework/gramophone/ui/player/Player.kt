@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -65,16 +64,13 @@ import org.akanework.gramophone.ui.components.lyrics.LyricsOverlayState
 import org.akanework.gramophone.ui.components.lyrics.LyricsPadding
 import org.akanework.gramophone.ui.components.player.AnimatedColorScheme
 import org.akanework.gramophone.ui.components.player.FullPlayerActions
-import org.akanework.gramophone.ui.components.player.MiniBarColors
-import org.akanework.gramophone.ui.components.player.PlayerControls
 import org.akanework.gramophone.ui.components.player.PlayerDialog
 import org.akanework.gramophone.ui.components.player.PlayerDialogs
 import org.akanework.gramophone.ui.components.player.PlayerSheetController
 import org.akanework.gramophone.ui.components.player.PlayerSheetPlayerState
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.ART_TOP_GAP
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_HEADER_HEIGHT
-import org.akanework.gramophone.ui.components.player.TopButtonColumn
-import org.akanework.gramophone.ui.components.player.TopButtonRow
+import org.akanework.gramophone.ui.components.player.PlayerUtilities.QueueHeight
 import org.akanework.gramophone.ui.components.player.nowPlayingColors
 import org.akanework.gramophone.ui.components.player.rememberAnimatedColorScheme
 import org.akanework.gramophone.ui.components.player.rememberArtworkColorScheme
@@ -83,6 +79,9 @@ import org.akanework.gramophone.ui.nav.NAV_TRANSITION_MS
 import org.akanework.gramophone.ui.nav.NavAxisEasing
 import org.akanework.gramophone.ui.player.components.ActionBarRow
 import org.akanework.gramophone.ui.player.components.PlayerArtwork
+import org.akanework.gramophone.ui.player.components.PlayerControls
+import org.akanework.gramophone.ui.player.components.TopButtonColumn
+import org.akanework.gramophone.ui.player.components.TopButtonRow
 import org.akanework.gramophone.ui.theme.harmonizeBy
 
 @Composable
@@ -212,15 +211,16 @@ fun BoxWithConstraintsScope.PortraitPlayer(
             .graphicsLayer {
                 alpha = if (lyricsCovering) 0f else 1f
             },
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.SpaceEvenly
     ) {
-        TopButtonRow(playerState, actions, scheme, onOpenDialog, onMinimize = sheetState::collapseSoft)
+        TopButtonRow(playerState, actions, scheme, onOpenDialog,)
         Spacer(Modifier.height(ART_TOP_GAP))
 
-        if (maxH > 600.dp) {
+        if (maxH > 580.dp) {
             BoxWithConstraints(
                 modifier = Modifier
-                    .padding(32.dp) // TODO: padding on container, no padding on art and other elements to maximize size on tony screens
+                    .padding(horizontal = 20.dp)
                     .weight(1f, false)
             ) {
                 val size = min(this.maxWidth, this.maxHeight).let {
@@ -238,8 +238,9 @@ fun BoxWithConstraintsScope.PortraitPlayer(
                 )
             }
         }
+        Spacer(Modifier.height(ART_TOP_GAP))
         PlayerControls(
-            playerState, actions, scheme, onOpenDialog, 36.dp, Modifier.fillMaxWidth(),
+            playerState, actions, scheme, onOpenDialog, 32.dp, Modifier.fillMaxWidth(),
         )
     }
 
@@ -336,7 +337,7 @@ fun BoxWithConstraintsScope.LandscapePlayer(
         BoxWithConstraints(
             modifier = Modifier
                 .weight(0.50f)
-                .padding(32.dp)
+                .padding(20.dp)
                 .aspectRatio(1f)
         ) {
             val size = min(this.maxWidth, this.maxHeight).let {
@@ -376,7 +377,7 @@ fun BoxWithConstraintsScope.LandscapePlayer(
             if (dualPaneQueue) {
                 ActionBarRow(
                     queueSheetState, playerState, actions, scheme,
-                    horizontalMargin = 36.dp,
+                    horizontalMargin = 20.dp,
                     modifier = Modifier
                         .fillMaxWidth(1f)
                         .graphicsLayer {
@@ -395,7 +396,6 @@ fun BoxWithConstraintsScope.LandscapePlayer(
             playerState, actions, scheme, onOpenDialog,
             modifier = Modifier
                 .padding(top = 16.dp),
-            onMinimize = sheetState::collapseSoft
         )
     }
 
@@ -430,11 +430,3 @@ data class PlayerLayout(
     val queueHeight: Dp,
     val expandedArtCorner: Dp,
 )
-
-val MiniPlayerHeight = 64.dp
-val QueueHeight = 120.dp
-
-val INSETS_U = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
-val INSETS_N = WindowInsetsSides.Horizontal + WindowInsetsSides.Top
-val INSETS_3 = WindowInsetsSides.Vertical + WindowInsetsSides.End
-val INSETS_C = WindowInsetsSides.Vertical + WindowInsetsSides.Start

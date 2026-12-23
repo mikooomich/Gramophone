@@ -58,6 +58,7 @@ import org.akanework.gramophone.ui.components.player.AnimatedColorScheme
 import org.akanework.gramophone.ui.components.player.FullPlayerActions
 import org.akanework.gramophone.ui.components.player.HANDLE_ALPHA
 import org.akanework.gramophone.ui.components.player.PlayerSheetPlayerState
+import org.akanework.gramophone.ui.components.player.PlayerUtilities.INSETS_N
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.MINI_CORNER
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_HANDLE_THICKNESS
 import org.akanework.gramophone.ui.components.player.PlayerUtilities.QUEUE_HANDLE_WIDTH
@@ -114,7 +115,7 @@ fun BottomSheetQueue(
             if (dualPane) return@BottomSheet
             ActionBarRow(
                 queueSheetState, playerState, actions, scheme,
-                horizontalMargin = 36.dp,
+                horizontalMargin = 20.dp,
                 modifier = Modifier
                     .fillMaxWidth(1f)
                     .align(Alignment.TopStart)
@@ -165,7 +166,7 @@ fun BottomSheetQueue(
                         onClick = { if (queueSheetState.isExpanded) queueSheetState.collapseSoft() else queueSheetState.expandSoft() },
                     )
                     .semantics { contentDescription = description }
-                    .padding(top = 8.dp, bottom = 20.dp),
+                    .padding(vertical = 8.dp),
                 contentAlignment = Alignment.TopCenter,
             ) {
                 Box(
@@ -194,8 +195,7 @@ fun BottomSheetQueue(
                         fullHeight = fullHeight,
                         mqEnabled = mqEnabled,
                         modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer { alpha = queueAlpha(queueSheetState.progress) },
+                            .fillMaxSize(),
                     ) {
                         QueueHeader(
                             queueSheetState, playerState, mqState, actions, scheme,

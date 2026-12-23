@@ -20,15 +20,11 @@ package org.akanework.gramophone.ui.components.player
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.DraggableState
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -120,36 +116,3 @@ class QueueRevealState(private val scope: CoroutineScope) {
             }
     }
 }
-
-/**
- * Drags the bottom row, or the preview over the queue: up brings the [queue] up over the player,
- * and down takes it back, or, while it's down, pulls the [sheet] down like the rest of the player.
- */
-internal class BottomRowDrag(
-    private val sheet: NowPlayingSheetState,
-    private val queue: QueueRevealState,
-) {
-    /** Which one this drag moves, picked by its first move. */
-    private var movesSheet: Boolean? = null
-
-    val state = DraggableState { delta ->
-        val sheetDrag = movesSheet ?: (!queue.shown && delta > 0f).also { movesSheet = it }
-        if (sheetDrag) sheet.onDrag(delta) else queue.onDrag(delta)
-    }
-
-    fun onStopped(velocity: Float) {
-        when (movesSheet) {
-            true -> sheet.settle(velocity)
-            false -> queue.settle(velocity)
-            null -> {}
-        }
-        movesSheet = null
-    }
-}
-
-internal fun Modifier.bottomRowDrag(drag: BottomRowDrag): Modifier =
-    draggable(
-        state = drag.state,
-        orientation = Orientation.Vertical,
-        onDragStopped = { velocity -> drag.onStopped(velocity) },
-    )

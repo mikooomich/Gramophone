@@ -62,7 +62,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.pow
-import kotlin.math.roundToInt
 
 // TODO: explore performance of val queueComposed by remember(state, queue) { derivedStateOf { (state.expandedTarget && state.progress >= 1f) || queue.shown } }
 // TODO: explore collapsed -> expanded no fade alpha
