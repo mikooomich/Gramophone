@@ -39,9 +39,9 @@ android {
 	// To use GMD please invoke generation through the command line:
 	// ./gradlew :app:generateBaselineProfile
 	testOptions.managedDevices.allDevices {
-		create<ManagedVirtualDevice>("pixel6Api34") {
+		create<ManagedVirtualDevice>("pixel6Api35") {
 			device = "Pixel 6"
-			apiLevel = 34
+			apiLevel = 35
 			systemImageSource = "aosp"
 		}
 	}
@@ -50,7 +50,7 @@ android {
 // This is the configuration block for the Baseline Profile plugin.
 // You can specify to run the generators on a managed devices or connected devices.
 baselineProfile {
-	managedDevices += "pixel6Api34"
+	managedDevices += "pixel6Api35"
 	useConnectedDevices = false
 }
 
